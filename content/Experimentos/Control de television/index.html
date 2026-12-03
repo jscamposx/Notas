@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Control de TV</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --card: #1c2333;
+    --card-hover: #232c40;
+    --border: #2d3a52;
+    --text: #e6edf3;
+    --muted: #8b98ab;
+    --accent: #4f8cff;
+    --accent-2: #6c5ce7;
+    --green: #2ea043;
+    --red: #f85149;
+    --amber: #d29922;
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #1a2440 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: clamp(12px, 3vw, 28px);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 2px;
+  }
+  header .logo {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  header h1 { font-size: 1.3rem; font-weight: 650; }
+  header p { font-size: 0.85rem; color: var(--muted); }
+
+  .status-pill {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 7px;
+    font-size: 0.8rem; font-weight: 600;
+    padding: 7px 12px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .dot.err { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .card h2 {
+    font-size: 0.95rem; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px;
+  }
+
+  /* --- Volumen --- */
+  .volume-row {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--text);
+    border-radius: 14px;
+    cursor: pointer;
+    user-select: none;
+    transition: background .12s, transform .05s, border-color .12s;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn:active { transform: scale(0.94); background: var(--card-hover); }
+  .btn.vol { width: 64px; height: 64px; font-size: 30px; font-weight: 500; flex-shrink: 0; }
+  .btn.vol.hold { border-color: var(--accent); background: var(--card-hover); }
+
+  .slider-wrap { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 10px; border-radius: 999px;
+    background: linear-gradient(to right, var(--accent) var(--fill, 50%), #2a3550 var(--fill, 50%));
+    outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--accent);
+    box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: grab;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--accent);
+    box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: grab;
+  }
+  .vol-label { text-align: center; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .mute-row { display: flex; gap: 10px; margin-top: 14px; }
+  .btn.mute { flex: 1; height: 52px; font-size: 1rem; gap: 8px; }
+  .btn.mute.active { border-color: var(--red); color: var(--red); }
+
+  /* --- Encendido --- */
+  .power-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .btn.power { height: 60px; font-size: 1.5rem; flex-direction: column; gap: 2px; }
+  .btn.power span { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+  .btn.power.on { color: var(--green); }
+  .btn.power.off { color: var(--red); }
+
+  /* --- Resolución --- */
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  select {
+    width: 100%; height: 48px; padding: 0 14px;
+    background: var(--bg2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 12px;
+    font-size: 1rem; cursor: pointer; appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%238b98ab' stroke-width='2' fill='none'/></svg>");
+    background-repeat: no-repeat; background-position: right 14px center;
+  }
+  .btn.apply { width: 100%; height: 52px; font-size: 1rem; font-weight: 600; background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.apply:active { background: #3c79e8; }
+  .current-res { margin-top: 12px; font-size: 0.85rem; color: var(--muted); text-align: center; }
+  .current-res b { color: var(--text); }
+
+  /* --- Avisos --- */
+  .banner {
+    display: none;
+    background: rgba(210, 153, 34, 0.12);
+    border: 1px solid rgba(210, 153, 34, 0.4);
+    color: #f0c674;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+  .banner.show { display: block; }
+  .banner code { background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 6px; font-size: 0.82rem; }
+  .banner .btn.pair {
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-top: 10px; padding: 9px 16px; font-size: 0.9rem; font-weight: 600;
+    background: var(--accent); border: 1px solid var(--accent); color: #fff;
+    border-radius: 10px; cursor: pointer;
+  }
+  .banner .btn.pair:active { background: #3c79e8; }
+
+  /* --- Log --- */
+  details { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; color: var(--muted); }
+  .log-box {
+    margin-top: 12px; max-height: 220px; overflow: auto;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.75rem; line-height: 1.5; color: var(--muted);
+    white-space: pre-wrap; word-break: break-word;
+  }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    background: var(--card-hover); border: 1px solid var(--border);
+    color: var(--text); padding: 12px 20px; border-radius: 12px;
+    font-size: 0.9rem; opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s; max-width: 90vw;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.error { border-color: var(--red); color: #ffb3ad; }
+
+  @media (max-width: 420px) {
+    .btn.vol { width: 56px; height: 56px; }
+    .power-grid { grid-template-columns: repeat(3, 1fr); }
+    header .status-pill { font-size: 0.72rem; padding: 6px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">📺</div>
+    <div>
+      <h1>Control de TV</h1>
+      <p>Samsung por red · Volumen · Resolución</p>
+    </div>
+    <div class="status-pill" id="statusPill"><span class="dot" id="statusDot"></span><span id="statusText">Conectando…</span></div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <!-- Volumen -->
+  <section class="card">
+    <h2>Volumen</h2>
+    <div class="volume-row">
+      <button class="btn vol" id="volDown" aria-label="Bajar volumen">−</button>
+      <div class="slider-wrap">
+        <input type="range" id="volumeSlider" min="0" max="100" value="50" step="2">
+        <div class="vol-label" id="volLabel">50</div>
+      </div>
+      <button class="btn vol" id="volUp" aria-label="Subir volumen">+</button>
+    </div>
+    <div class="mute-row">
+      <button class="btn mute" id="muteBtn">🔇 <span id="muteLabel">Silenciar</span></button>
+      <button class="btn mute" id="srcBtn">📡 <span>Fuente activa</span></button>
+    </div>
+  </section>
+
+  <!-- Encendido -->
+  <section class="card">
+    <h2>Encendido</h2>
+    <div class="power-grid">
+      <button class="btn power on" id="powerOn">⏻<span>Encender</span></button>
+      <button class="btn power" id="powerToggle">⇄<span>Alternar</span></button>
+      <button class="btn power off" id="powerOff">⏻<span>Apagar</span></button>
+    </div>
+  </section>
+
+  <!-- Resolución -->
+  <section class="card">
+    <h2>Resolución de salida</h2>
+    <div class="field">
+      <label for="outSelect">Salida conectada</label>
+      <select id="outSelect"></select>
+    </div>
+    <div class="field">
+      <label for="modeSelect">Resolución</label>
+      <select id="modeSelect"></select>
+    </div>
+    <button class="btn apply" id="applyRes">Aplicar resolución</button>
+    <div class="current-res" id="currentRes"></div>
+  </section>
+
+  <details>
+    <summary>Diagnóstico</summary>
+    <div class="log-box" id="logBox">Sin datos.</div>
+  </details>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let volume = 50;
+let muted = false;
+let outputs = [];
+let current = null;
+
+const toastTimer = {};
+function toast(msg, isError = false) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = "show" + (isError ? " error" : "");
+  clearTimeout(toastTimer.hide);
+  toastTimer.hide = setTimeout(() => (el.className = ""), 2600);
+}
+
+async function api(path, method = "GET", body = null) {
+  const opts = { method, headers: {} };
+  if (body) {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, opts);
+  return res.json().catch(() => ({}));
+}
+
+/* ---------------- Volumen ---------------- */
+function setVolumeDisplay() {
+  $("volumeSlider").value = volume;
+  $("volumeSlider").style.setProperty("--fill", volume + "%");
+  $("volLabel").textContent = volume;
+}
+
+async function stepVolume(dir) {
+  const action = dir > 0 ? "volume_up" : "volume_down";
+  const res = await api("/api/network/" + action, "POST");
+  if (res && res.ok) {
+    volume = Math.max(0, Math.min(100, volume + dir * 2));
+    setVolumeDisplay();
+  } else {
+    toast(res && res.error ? res.error : "No se pudo cambiar el volumen", true);
+  }
+}
+
+function attachHold(btn, dir) {
+  let timer = null, delay = null;
+  const start = () => {
+    stepVolume(dir);
+    btn.classList.add("hold");
+    delay = setTimeout(() => {
+      timer = setInterval(() => stepVolume(dir), 260);
+    }, 350);
+  };
+  const stop = () => {
+    btn.classList.remove("hold");
+    clearTimeout(delay);
+    clearInterval(timer);
+  };
+  btn.addEventListener("mousedown", start);
+  btn.addEventListener("mouseup", stop);
+  btn.addEventListener("mouseleave", stop);
+  btn.addEventListener("touchstart", (e) => { e.preventDefault(); start(); }, { passive: false });
+  btn.addEventListener("touchend", stop);
+  btn.addEventListener("touchcancel", stop);
+}
+
+$("volUp").addEventListener("click", () => stepVolume(1));
+$("volDown").addEventListener("click", () => stepVolume(-1));
+attachHold($("volUp"), 1);
+attachHold($("volDown"), -1);
+
+$("volumeSlider").addEventListener("input", () => {
+  volume = parseInt($("volumeSlider").value, 10);
+  $("volLabel").textContent = volume;
+  $("volumeSlider").style.setProperty("--fill", volume + "%");
+});
+
+$("volumeSlider").addEventListener("change", () => {
+  // El deslizador es orientativo: envía pasos proporcionales al cambio.
+  const target = parseInt($("volumeSlider").value, 10);
+  const diff = target - volume;
+  if (diff === 0) return;
+  const steps = Math.max(1, Math.round(Math.abs(diff) / 2));
+  const dir = diff > 0 ? 1 : -1;
+  (async () => { for (let i = 0; i < steps; i++) await stepVolume(dir); })();
+});
+
+async function toggleMute() {
+  const res = await api("/api/network/mute", "POST");
+  if (res && res.ok) {
+    muted = !muted;
+    $("muteBtn").classList.toggle("active", muted);
+    $("muteLabel").textContent = muted ? "Con sonido" : "Silenciar";
+  } else {
+    toast(res && res.error ? res.error : "No se pudo silenciar", true);
+  }
+}
+$("muteBtn").addEventListener("click", toggleMute);
+$("srcBtn").addEventListener("click", async () => {
+  const res = await api("/api/network/source", "POST");
+  toast(res && res.ok ? "Fuente enviada" : (res.error || "Error"), !(res && res.ok));
+});
+
+/* ---------------- Encendido ---------------- */
+async function power(action) {
+  const res = await api("/api/network/" + action, "POST");
+  toast(res && res.ok ? "Comando enviado" : (res && res.error ? res.error : "Error"), !(res && res.ok));
+}
+$("powerOn").addEventListener("click", () => power("power_on"));
+$("powerOff").addEventListener("click", () => power("power_off"));
+$("powerToggle").addEventListener("click", () => power("power_toggle"));
+
+/* ---------------- Resolución ---------------- */
+function renderOutputs() {
+  const outSel = $("outSelect");
+  outSel.innerHTML = "";
+  const hdmi = outputs.filter(o => o.is_hdmi);
+  const list = hdmi.length ? hdmi : outputs;
+  list.forEach(o => {
+    const opt = document.createElement("option");
+    opt.value = o.name;
+    const label = o.name + (o.primary ? " (principal)" : "") + (o.is_hdmi ? " — TV" : "");
+    opt.textContent = label;
+    if (current && o.name === current.output) opt.selected = true;
+    outSel.appendChild(opt);
+  });
+  renderModes();
+}
+
+function renderModes() {
+  const outName = $("outSelect").value;
+  const out = outputs.find(o => o.name === outName);
+  const modeSel = $("modeSelect");
+  modeSel.innerHTML = "";
+  if (!out) { modeSel.innerHTML = "<option>Sin salida</option>"; return; }
+  out.modes.forEach(m => {
+    const opt = document.createElement("option");
+    opt.value = m.mode;
+    opt.dataset.rate = m.rate;
+    const tag = m.preferred ? " ★" : "";
+    opt.textContent = m.mode + (m.rate ? " @ " + m.rate + " Hz" : "") + tag;
+    if (m.current) opt.selected = true;
+    modeSel.appendChild(opt);
+  });
+  renderCurrent();
+}
+
+function renderCurrent() {
+  const outName = $("outSelect").value;
+  const selMode = $("modeSelect").selectedOptions[0];
+  const rate = selMode ? selMode.dataset.rate : "";
+  let html = "";
+  if (current) {
+    html = `Salida activa: <b>${current.output}</b> · <b>${current.mode} @ ${current.rate} Hz</b>`;
+  }
+  if (selMode && (!current || selMode.value !== current.mode || $("outSelect").value !== current.output)) {
+    html += ` &nbsp;→&nbsp; se aplicará <b>${selMode.value}${rate ? " @ " + rate + " Hz" : ""}</b>`;
+  }
+  $("currentRes").innerHTML = html || "&nbsp;";
+}
+
+$("outSelect").addEventListener("change", renderModes);
+$("modeSelect").addEventListener("change", renderCurrent);
+
+$("applyRes").addEventListener("click", async () => {
+  const output = $("outSelect").value;
+  const sel = $("modeSelect").selectedOptions[0];
+  if (!output || !sel) return;
+  const res = await api("/api/resolution", "POST", { output, mode: sel.value, rate: sel.dataset.rate || null });
+  if (res && res.ok) {
+    toast(`Resolución aplicada: ${res.mode}${res.rate ? " @ " + res.rate + " Hz" : ""}`);
+    loadStatus();
+  } else {
+    toast(res && res.error ? res.error : "No se pudo aplicar la resolución", true);
+  }
+});
+
+/* ---------------- Estado / diagnóstico ---------------- */
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+
+async function doPair() {
+  toast("Pulsa 'Permitir' en la TV cuando aparezca el aviso…");
+  const res = await api("/api/network/pair", "POST");
+  if (res && res.ok) {
+    toast("TV vinculada ✓");
+    loadStatus();
+  } else {
+    toast(res && res.error ? res.error : "No se pudo vincular", true);
+    loadStatus();
+  }
+}
+
+async function doDetect() {
+  await api("/api/network/detect", "POST");
+  toast("Re-detectando…");
+  setTimeout(loadStatus, 1200);
+}
+
+function renderBanner(net) {
+  const banner = $("banner");
+  if (net.available) { banner.className = "banner"; return; }
+  banner.className = "banner show";
+  let html = "";
+  if (net.pending) {
+    html = "⚠️ La TV pide autorización. Pulsa <b>Permitir</b> en la TV cuando aparezca el aviso y después:"
+         + ' <button class="btn pair" id="pairBtn">Vincular TV</button>';
+  } else if (net.error) {
+    html = "⚠️ " + escapeHtml(net.error)
+         + ' <button class="btn pair" id="retryBtn">Reintentar</button>';
+  } else {
+    html = "Detectando la TV en " + escapeHtml(net.host) + "…";
+  }
+  banner.innerHTML = html;
+  const pairBtn = $("pairBtn");
+  if (pairBtn) pairBtn.addEventListener("click", doPair);
+  const retryBtn = $("retryBtn");
+  if (retryBtn) retryBtn.addEventListener("click", doDetect);
+}
+
+function renderStatus(net) {
+  const dot = $("statusDot");
+  const text = $("statusText");
+  if (net.available) {
+    dot.className = "dot ok";
+    text.textContent = "TV conectada";
+  } else if (net.pending) {
+    dot.className = "dot warn";
+    text.textContent = "Falta vincular";
+  } else if (net.error) {
+    dot.className = "dot err";
+    text.textContent = "Sin conexión";
+  } else {
+    dot.className = "dot warn";
+    text.textContent = "Detectando…";
+  }
+}
+
+function renderLog(net) {
+  const box = $("logBox");
+  if (net.host) {
+    const estado = net.available ? "conectada" : (net.pending ? "pendiente de vincular" : "no conectada");
+    box.textContent = `TV: ${net.tv_name || "Samsung"} (${net.host})\nMAC: ${net.mac}\nEstado: ${estado}`;
+  } else {
+    box.textContent = "Sin información de red.";
+  }
+}
+
+async function loadStatus() {
+  try {
+    const data = await api("/api/status");
+    const net = data.network || {};
+    const reso = data.resolution || {};
+    renderStatus(net);
+    renderBanner(net);
+    renderLog(net);
+    if (reso.outputs) {
+      outputs = reso.outputs;
+      current = reso.current;
+      renderOutputs();
+    }
+  } catch (err) {
+    $("statusDot").className = "dot err";
+    $("statusText").textContent = "Sin conexión";
+    toast("No se puede conectar con el servidor", true);
+  }
+}
+
+setVolumeDisplay();
+loadStatus();
+setInterval(loadStatus, 15000);
+</script>
+</body>
+</html>

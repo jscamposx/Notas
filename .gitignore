@@ -12,3 +12,6 @@ replit.nix
 .quartz/
 quartz/cli/tui/dist/
 .turbo/
+
+# scripts de la bóveda que no se suben
+content/**/*.py
