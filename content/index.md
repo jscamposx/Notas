@@ -10,7 +10,7 @@ Apuntes de estudio e investigación. Navega con el explorador de la izquierda, b
 - [[Hoja de ruta InnovaTec]]
 - [[Puntos abarcar]]
 - [[Accesibilidad e interfaces, índice]]
-- [[Notas]]
+- [[Tesis "Casa Inteligente"/Notas]]
 
 ## Repaso FullStack
 

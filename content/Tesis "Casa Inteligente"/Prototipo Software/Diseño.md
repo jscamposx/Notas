@@ -9,3 +9,4 @@ Animaciones:
 ![[Pasted image 20261124222855.png]]
 
 ![[Pasted image 20261128115751.png]]
+![[Pasted image 20261202235236.png]]![[Pasted image 20261202235256.png]]
